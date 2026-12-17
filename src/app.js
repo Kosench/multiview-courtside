@@ -23,6 +23,7 @@ const timers=createTimeouts({
   getChannels:()=>channels,name:view.name,focus:focusChannel,remaining:View.remaining,control
 });
 const tools=createTools({view,colors:View.colors,getLayout,applyLayout,render,save,notice,control});
+const nba=createNBAPanel({notice,name:view.name,number:view.number});
 
 function notice(message) {
   clearTimeout(noteTimer);
@@ -188,7 +189,8 @@ function newTile(c) {
   badge.className="slot";
   handle.append(badge,platformIcon(c),title);
   if (twitch) handle.append(TwitchLive.controls(c));
-  handle.append(control("timer","Тайм-аут",()=>timers.open(c),"timerBtn"),focusBtn,
+  handle.append(control("stats","Статистика НБА",()=>nba.open(c),"statsBtn"),
+    control("timer","Тайм-аут",()=>timers.open(c),"timerBtn"),focusBtn,
     control("refresh","Перезагрузить плеер",refresh,"reload"),
     open,control("close","Закрыть "+c.name,()=>closeChannel(c),"close"));
   const grip=document.createElement("div");
@@ -263,7 +265,8 @@ function updateTile(c,el) {
   badge.title=slot<=9 ? "Shift + "+slot : "Окно "+slot;
   const focusLabel=zoomed===c ? "Вернуться к раскладке" :
     !zoomed && mode==="focus" && channels[0]===c ? "Вернуться к сетке" : "Сделать главным";
-  for (const [selector,label] of [[".focusBtn",focusLabel],[".timerBtn","Тайм-аут — "+name],[".close","Закрыть "+name]]) {
+  for (const [selector,label] of [[".statsBtn","Статистика НБА — "+name],[".focusBtn",focusLabel],
+    [".timerBtn","Тайм-аут — "+name],[".close","Закрыть "+name]]) {
     const button=el.querySelector(selector);
     button.title=label;
     button.setAttribute("aria-label",label);
@@ -291,6 +294,7 @@ function render() {
     if (!tiles.has(c.id)) newTile(c);
     updateTile(c,tiles.get(c.id));
   });
+  nba.sync(channels,tiles);
   for (const b of $("modes").children) b.setAttribute("aria-pressed",!zoomed && b.dataset.mode===mode);
   $("active").replaceChildren(...channels.map(c=>row(c,false)));
   $("favorites").replaceChildren(...favorites.map(c=>row(c,true)));
@@ -300,7 +304,8 @@ function render() {
   layout();
   save();
 }
-function panel(show) {
+function panel(show,{keepStats=false}={}) {
+  if (!keepStats) nba.close();
   body.classList.toggle("closed",!show);
   $("shade").hidden=!mobile.matches || !show;
   $("panel").setAttribute("aria-expanded",show);
@@ -482,7 +487,7 @@ $("links").onkeydown=e=>{
   }
 };
 $("links").oninput=()=>error("");
-$("panel").onclick=()=>panel(body.classList.contains("closed"));
+$("panel").onclick=()=>panel(nba.isOpen() || body.classList.contains("closed"));
 $("shade").onclick=()=>panel(false);
 $("mobileAdd").onclick=()=>{panel(true);$("links").focus();};
 $("modes").onclick=e=>{
@@ -500,7 +505,7 @@ $("paste").onclick=async()=>{
   add(content,false);
 };
 document.addEventListener("paste",e=>{
-  if (e.target===$("links") || document.querySelector("dialog[open]")) return;
+  if (e.target.closest("textarea,input") || document.querySelector("dialog[open]")) return;
   const input=e.clipboardData?.getData("text/plain") || "";
   if (Streams.split(input).some(s=>Streams.parse(s))) {
     e.preventDefault();add(input,false);
@@ -529,7 +534,8 @@ $("guide").querySelector("button").onclick=()=>$("guide").close();
 document.addEventListener("keydown",e=>{
   if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || drag || document.querySelector("dialog[open]")) return;
   if (e.key==="Escape") {
-    if (zoomed) toggleZoom(zoomed);
+    if (nba.isOpen()) nba.close();
+    else if (zoomed) toggleZoom(zoomed);
     else if (cinema) toggleCinema();
     else if (mobile.matches) panel(false);
     else $("links").blur();
@@ -552,7 +558,7 @@ document.addEventListener("keydown",e=>{
   const next=modes[Number(e.key)-1];
   if (next) setMode(next);
 });
-mobile.addEventListener("change",()=>panel(!mobile.matches && !hiddenPanel));
+mobile.addEventListener("change",()=>panel(!mobile.matches && !hiddenPanel,{keepStats:true}));
 $("exportSettings").onclick=()=>{
   const link=document.createElement("a");
   link.download="MultiView.json";

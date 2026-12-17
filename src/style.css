@@ -284,3 +284,98 @@ body.hasTwitch.cinema:has(#reminders:not([hidden])) #note{top:0}
   #durations button{padding:0 5px}
   #reminders button{gap:6px}
 }
+
+/* NBA panel shares the sidebar area, keeping the video on screen. */
+#browseNBA{flex:none;justify-content:flex-start;gap:12px;margin:8px 14px 14px;padding:12px;color:#d4beff;background:#262237}
+#browseNBA:hover{background:#332c4b}
+.tilebar .statsBtn{color:#c6afff}
+.statsBtn.linked{color:#62dfc5}
+.statsBtn.unavailable{color:#ffb46f}
+.statsBtn[aria-expanded=true]{background:#42365c}
+@media(max-width:365px){
+  .hasTwitch .tilebar .reload{display:none}
+  .audio input{width:45px}
+}
+.nbaOpen{--stats-width:clamp(395px,31vw,495px)}
+.nbaOpen #sidebar,.nbaOpen #shade{display:none}
+body.nbaOpen main,body.nbaOpen #reminders{left:var(--stats-width)}
+#nbaPanel{
+  position:absolute;z-index:4;inset:var(--head) auto 0 0;width:var(--stats-width);padding:0 18px 22px;
+  background:var(--surface);border-right:1px solid var(--line);overflow:auto;
+  color:#e7e6f4;font-size:.88rem;font-variant-numeric:tabular-nums;scrollbar-width:thin;
+  scrollbar-color:#454555 transparent;overscroll-behavior:contain
+}
+body.cinema #nbaPanel{top:0}
+.nbaTop,.nbaDateRow,#nbaActions,.nbaScore,.nbaLegend,.nbaPlayerHead,.nbaTeam,#nbaGames button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nbaTop{position:sticky;top:0;z-index:2;background:var(--surface);padding:12px 0 6px}
+.nbaTop svg,#nbaPanel .nbaProgress{color:#c6afff}
+#nbaSource{color:#b4b6ca;font-size:.85rem;border-bottom:1px solid var(--line);padding-bottom:14px}
+#nbaPicker label{font-size:.92rem;margin:18px 0 10px}
+#nbaBack{margin-top:12px;padding:6px;color:#c6afff;font-size:.84rem}
+#nbaDate,.nbaDateRow button,#nbaActions button,#nbaRetry,.nbaTeam button{
+  border:1px solid #383946;border-radius:8px;background:#232430;min-height:34px;
+  font:inherit;font-weight:600;padding:0 10px;color:#dedfec
+}
+#nbaDate{min-width:0;flex:1;background:#101118;color-scheme:dark}
+.nbaDateRow button:nth-of-type(-n+2){font-size:1.26rem}
+#nbaPanel button:hover{background:#363749;color:white}
+#nbaActions{margin:13px 0 8px;justify-content:flex-start}
+#nbaActions button,#nbaRetry{font-size:.81rem}
+#nbaActions #nbaDetach{border-color:transparent;background:none;color:var(--muted)}
+#nbaActions #nbaDetach:hover{color:#ffa5af}
+#nbaStatus,.nbaHint,.nbaReadout{color:#b1b2c7;font-size:.8rem;line-height:1.52;margin-top:8px}
+#nbaStatus:empty{display:none}
+#nbaRetry{margin-top:8px}
+#nbaGames{margin-top:14px}
+#nbaGames button{width:100%;padding:13px 12px;margin-bottom:6px;border:1px solid var(--line);background:#1c1d28}
+#nbaGames strong{letter-spacing:.025em}
+#nbaGames small{font-weight:500;color:#bebfd1;font-size:.81rem}
+#nbaGames .live small,.away{color:#62dfc5}
+#nbaGames .current,.nbaTeam button[aria-pressed=true]{color:#dbceff;background:#362c50;border-color:#6d579b}
+.home{color:#ffb46f}
+.nbaScore{padding:14px 0 10px;justify-content:space-around}
+.nbaScore div{display:grid;place-items:center;gap:2px;min-width:65px;letter-spacing:.055em}
+.nbaScore strong{font-size:1.95rem;color:white;letter-spacing:-.045em;line-height:1.15}
+.nbaScore span{font-size:.84rem;color:#c7c7da;text-align:center}
+.nbaChart,.nbaPlayer{margin:10px 0 12px;border:1px solid #333542;border-radius:12px;background:#101118;padding:12px}
+.nbaLegend{font-size:.79rem;color:var(--muted)}
+.nbaChart svg{display:block;width:100%;height:auto;margin:8px 0 0;stroke:none;touch-action:pan-y}
+.nbaChart text{font-size:12px;fill:#afb0c4}
+.nbaReadout{text-align:center;min-height:20px}
+.nbaEvent{margin:6px 0;background:#222532;color:#d5d9ef;font-size:.81rem;padding:8px 10px;line-height:1.45;border-radius:7px}
+#nbaPanel .warning{color:#ffbe83}
+.nbaEvent.warning{background:#352820}
+.nbaTeam{margin:19px 0 6px}
+.nbaTeam h3{margin:0 auto 0 0;font-size:1rem}
+.nbaScroll{overflow:auto;scrollbar-width:thin;scrollbar-color:#55566a transparent;margin:8px -6px 0}
+.nbaBox{border-spacing:0;font-size:.79rem;text-align:right;width:max-content;min-width:100%}
+.nbaBox th,.nbaBox td{height:36px;border-bottom:1px solid #2a2b36;padding:3px 7px;min-width:34px}
+.nbaBox th:first-child{position:sticky;left:0;background:#191a24;text-align:left;width:150px;max-width:150px;border-right:1px solid var(--line);padding:3px 5px}
+.nbaBox thead th{color:#b2b4c9;font-size:.73rem}
+.nbaBox thead th:first-child{padding-left:12px}
+.nbaBox tbody th span{display:inline-block;width:110px;vertical-align:middle;line-height:1.25;overflow-wrap:anywhere}
+.nbaBox tbody tr:hover :is(th,td){background:#282936}
+.nbaBox td:nth-child(2){font-weight:700;color:white}
+.nbaBox .nbaDNP{text-align:left;color:#adb0c4;font-weight:400}
+.nbaPin{width:27px;height:29px;font-size:1.12rem;vertical-align:middle;padding:0;color:#a8aabd}
+.nbaPin[aria-pressed=true]{color:#ffcb6e}
+.nbaPlayer{padding:6px 12px 10px;margin-bottom:8px}
+.nbaNumbers{display:grid;grid-template-columns:repeat(6,1fr);margin:7px 0 10px;text-align:center}
+.nbaNumbers b,.nbaNumbers small{display:block}
+.nbaNumbers b{font-size:1.06rem}
+.nbaNumbers small{font-size:.69rem;color:#b1b2c7}
+.nbaProgress{font-size:.8rem}
+#nbaFooter{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+#nbaFooter label{display:flex;align-items:center;gap:6px;margin:0;font-size:.87rem}
+#nbaAlerts{accent-color:#966cff;width:16px;height:16px}
+@media(max-width:840px){
+  .nbaOpen{--stats-width:min(420px,100vw)}
+  body.nbaOpen main,body.nbaOpen #reminders{left:0}
+  #nbaPanel{box-shadow:10px 0 40px #0006;padding:0 12px 16px}
+}
+@media(max-width:365px){
+  .nbaDateRow{gap:4px}
+  .nbaNumbers{grid-template-columns:repeat(3,1fr);row-gap:6px}
+  .nbaBox th:first-child{width:130px;max-width:130px}
+  .nbaBox tbody th span{width:90px}
+}
