@@ -4,14 +4,14 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const {execFile} = require("node:child_process");
+const {createNBA} = require("./nba.cjs");
 
 const HOST="127.0.0.1", PORT=17384, ORIGIN="http://localhost:"+PORT;
 const signature="MultiView.local.v2";
 const page=path.join(__dirname,"dist","index.html");
 
-// Only the finished page and two fixed lifecycle routes are served.
 // No file paths, application settings, or system commands come from requests.
-function createSite({port=PORT,idleMs=90000}={}) {
+function createSite({port=PORT,idleMs=90000,nba=createNBA()}={}) {
   const hosts=new Set(["localhost:"+port,HOST+":"+port]);
   const viewers=new Set();
   let idle;
@@ -33,6 +33,16 @@ function createSite({port=PORT,idleMs=90000}={}) {
     if (req.method!=="GET" && req.method!=="HEAD") return send(405,"Method not allowed");
     if (req.url==="/health") return send(200,signature);
     if (req.url==="/favicon.ico") return send(204,"");
+    if (req.url.startsWith("/nba/")) {
+      if (req.method!=="GET" || req.headers["x-multiview"]!=="nba" ||
+          (req.headers.origin && req.headers.origin!=="http://"+req.headers.host)) return send(403,"Forbidden");
+      scheduleStop();
+      nba(req.url).then(data=>{
+        if (!data) return send(404,"Not found");
+        send(200,JSON.stringify(data),"application/json");
+      }).catch(()=>send(502,"Statistics unavailable"));
+      return;
+    }
     if (req.url==="/session" && req.method==="GET" && req.headers.accept==="text/event-stream") {
       if (req.headers.origin && req.headers.origin!=="http://"+req.headers.host) return send(403,"Forbidden");
       clearTimeout(idle);
