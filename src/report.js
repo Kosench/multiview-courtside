@@ -31,12 +31,12 @@ const NBAReport=(()=>{
       game.teams[0].code+", снизу "+game.teams[1].code});
     for (let i=1;i<=periods;i++) {
       const start=x(NBAStats.periodStart(i)),end=x(NBAStats.periodStart(i+1));
-      if (i>1) chart.append(svg("path",{d:"M"+start+" 3V96",stroke:"#363846","stroke-dasharray":"3 4"}));
+      if (i>1) chart.append(svg("path",{d:"M"+start+" 3V96",stroke:"var(--chart-grid)","stroke-dasharray":"3 4"}));
       const label=svg("text",{x:(start+end)/2,y:111,"text-anchor":"middle"});
       label.textContent=i>4 ? "ОТ"+(i-4) : "Q"+i;
       chart.append(label);
     }
-    chart.append(svg("path",{d:"M0 49H360",stroke:"#626479"}));
+    chart.append(svg("path",{d:"M0 49H360",stroke:"var(--chart-axis)"}));
     const last=points.at(-1);
     const now=game.period && game.clock ? NBAStats.elapsed(game.period,game.clock) : last.time;
     const end=game.state==="post" ? total : Math.min(total,Math.max(last.time,now || 0));
@@ -46,7 +46,7 @@ const NBAReport=(()=>{
         const y=49-sign*Math.max(0,sign*p.lead)*scale;
         d+="H"+x(p.time)+"V"+y.toFixed(1);
       }
-      const color=sign===1 ? "#62dfc5" : "#ffb46f";
+      const color=sign===1 ? "var(--away)" : "var(--home)";
       chart.append(svg("path",{d:d+"H"+x(end)+"V49Z",fill:color,"fill-opacity":".26",stroke:color,"stroke-width":1.4}));
     }
     const readout=element("div","nbaReadout","Проведите по графику, чтобы увидеть счёт");

@@ -178,16 +178,20 @@ test("Profile import filters invalid data and manual layouts scale safely",()=>{
   assert.equal(view.resolve("Свободно",[a,b]).manual.get("b").z,2);
 });
 
-test("Portable HTML has the same scripts in source order and a matching CSP hash",()=>{
+test("Portable HTML initializes the theme before CSS and verifies both script hashes",()=>{
   const {readFileSync}=require("node:fs");
   const {createHash}=require("node:crypto");
   const read=file=>readFileSync(__dirname+"/"+file,"utf8").replace(/\r\n/g,"\n");
   const scripts=[...read("src/index.html").matchAll(/<script defer src="([^"]+)"><\/script>/g)];
   const expected=scripts.map(([,src])=>read("src/"+src)).join("\n");
   const page=read("dist/index.html");
-  const embedded=page.match(/<script>([\s\S]*?)<\/script>/)?.[1];
-  assert.ok(embedded && embedded===expected,"Run node build.cjs to refresh dist/index.html");
-  const hash=createHash("sha256").update(embedded).digest("base64");
-  assert.ok(page.includes("script-src 'sha256-"+hash+"'"));
+  const embedded=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
+  assert.equal(embedded.length,2);
+  assert.ok(page.indexOf("<script>")<page.indexOf("<style>"));
+  assert.ok(embedded[0]===read("src/theme.js") && embedded[1]===expected,"Run node build.cjs to refresh dist/index.html");
+  for (const script of embedded) {
+    const hash=createHash("sha256").update(script).digest("base64");
+    assert.ok(page.includes("'sha256-"+hash+"'"));
+  }
   assert.doesNotMatch(page,/<script[^>]+src=/);
 });

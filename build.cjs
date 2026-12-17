@@ -7,9 +7,11 @@ const source=read("index.html");
 const tag=/^ *<script defer src="([\w-]+\.js)"><\/script>\n/gm;
 const script=[...source.matchAll(tag)].map(([,file])=>read(file)).join("\n");
 if (!script) throw Error("No local scripts found");
-const hash = createHash("sha256").update(script,"utf8").digest("base64");
+const theme=read("theme.js");
+const hash=code=>"'sha256-"+createHash("sha256").update(code,"utf8").digest("base64")+"'";
 let html = source.replace(tag,"")
-  .replace("script-src 'self'", "script-src 'sha256-" + hash + "'")
+  .replace("script-src 'self'", "script-src "+hash(theme)+" "+hash(script))
+  .replace('<script src="theme.js"></script>',()=>"<script>"+theme+"</script>")
   .replace('<link rel="stylesheet" href="style.css">',()=>"<style>"+read("style.css")+"</style>")
   .replace("</body>",()=>"<script>"+script+"</script>\n</body>");
 for (const filename of ["logo.svg","screens.svg"]) {
