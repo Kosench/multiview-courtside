@@ -19,7 +19,7 @@ test("Twitch aliases normalize to one channel and never accept a parent supplied
 test("Mixed layouts reserve Twitch video dimensions and avoid obscuring it",()=>{
   const tk=s.parse("twitch.tv/example"),vk=s.parse("live.vkvideo.ru/example");
   const saved=new Map([[tk.id,{x:.1,y:.3,w:.18,h:.1}],[vk.id,{x:.12,y:.32,w:.54,h:.5}]]);
-  for (const mode of ["grid","free","focus"]) for (const [w,h] of [[320,460],[640,340],[700,600],[832,700],[975,750],[1100,690],[1366,768],[1600,900],[1920,1080]]) {
+  for (const mode of ["grid","free","focus","pair","zoom"]) for (const [w,h] of [[320,460],[640,340],[700,600],[832,700],[975,750],[1100,690],[1366,768],[1600,900],[1920,1080]]) {
     for (const list of [[tk],[tk,vk],[vk,tk],[tk,tk],[tk,vk,vk],[vk,tk,tk],[tk,vk,tk,tk],[vk,tk,tk,vk,tk,tk]]) {
       const {rects,width,height}=s.arrange(list,mode,w,h,saved);
       rects.forEach((r,i)=>{
@@ -91,4 +91,103 @@ test("Free windows stay visible after viewport changes",()=>{
   const moved=s.absolute(rel,360,600);
   assert.ok(moved.x+moved.w<=360 && moved.y+moved.h<=600);
   assert.deepEqual(s.constrain({x:-2,y:700,w:70,h:10},600,400),{x:0,y:242,w:220,h:158});
+});
+
+test("Two featured games share the top row, with three smaller games below",()=>{
+  const games=Array.from({length:5},(_,i)=>s.parse("live.vkvideo.ru/game"+i));
+  for(const twitch of [false,true]) {
+    if(twitch) games[3]=s.parse("twitch.tv/game3");
+    const {rects:[a,b,c,d,e],height}=s.arrange(games,"pair",1600,900,new Map());
+    assert.equal(height,900);
+    assert.equal(a.y,b.y);
+    assert.equal(a.w,b.w);
+    assert.ok(a.w>c.w && a.h>c.h && c.y>a.y+a.h);
+    assert.equal(c.y,d.y);
+    assert.equal(d.y,e.y);
+  }
+});
+
+test("Zoom reserves the viewport for one game and keeps the remaining windows below",()=>{
+  const games=["live.vkvideo.ru/one","twitch.tv/two","live.vkvideo.ru/three"].map(s.parse);
+  const {rects,height}=s.arrange(games,"zoom",1366,768,new Map());
+  assert.ok(rects[0].w>=1346 && rects[0].h>=748);
+  assert.ok(height>768 && rects.slice(1).every(r=>r.y>=768));
+});
+
+test("Saved layouts can map slots to other channels but reject invalid imported positions",()=>{
+  const view=require("./src/view.js");
+  const preset={name:"Два окна",mode:"free",order:[1,0],rects:[
+    {x:0,y:0,w:.5,h:1,z:1},{x:.5,y:0,w:.5,h:1,z:2}
+  ]};
+  assert.deepEqual(view.preset(preset),preset);
+  for(const invalid of [{mode:"zoom"},{order:[1,1]},{order:[0,-1]},{order:[0,2]},
+      {rects:[]},{rects:[{},{}]},{name:"  "},{order:["0",1]}]) {
+    assert.equal(view.preset({...preset,...invalid}),null);
+  }
+  assert.equal(view.preset(null),null);
+});
+
+test("Timeout uses wall clock time and never shows a negative countdown",()=>{
+  const view=require("./src/view.js");
+  assert.equal(view.remaining(91000,1000),"1:30");
+  assert.equal(view.remaining(91000,90999),"0:01");
+  assert.equal(view.remaining(91000,91000),"0:00");
+  assert.equal(view.remaining(91000,184000),"0:00");
+});
+
+test("Focus, labels and templates follow stable slots across swaps and reloads",()=>{
+  const {workspace}=require("./src/view.js");
+  const a={id:"a",name:"alpha"}, b={id:"b",name:"beta"}, c={id:"c",name:"gamma"};
+  const view=workspace();
+  view.sync([a,b,c],[]);
+  view.rename(b,"  DEN — LAL  ","#66b3ff");
+  assert.equal(view.name(b),"DEN — LAL");
+  assert.equal(view.name(a),"alpha");
+  const order=[a,b,c];
+  view.promote(order,b);
+  assert.deepEqual(order,[b,a,c]);
+  assert.equal(view.previous(order),a);
+  assert.equal(view.number(b),2);
+  assert.equal(view.capture("Матчи","pair",order),true);
+  assert.equal(view.capture("Матчи","grid",order),false);
+  const other=workspace();
+  other.restore(JSON.parse(JSON.stringify(view.settings())),order,[]);
+  assert.equal(other.number(b),2);
+  assert.equal(other.name(b),"DEN — LAL");
+  const fresh=[{id:"x"},{id:"y"},{id:"z"}];
+  other.sync(fresh,[]);
+  const layout=other.resolve("Матчи",fresh);
+  assert.deepEqual(layout.channels.map(c=>c.id),["y","x","z"]);
+  assert.equal(other.resolve("Матчи",fresh.slice(1)),null);
+  assert.equal(other.name(b),"beta");
+});
+
+test("Profile import filters invalid data and manual layouts scale safely",()=>{
+  const {workspace}=require("./src/view.js");
+  const a={id:"a",name:"alpha"}, b={id:"b",name:"beta"};
+  const view=workspace();
+  view.restore({labels:[null,["a",{name:4,color:"invalid"}]],slots:["a","a","c"],presets:[{}]},[a,b],[]);
+  assert.equal(view.name(a),"alpha");
+  assert.equal(view.number(b),2);
+  assert.equal(view.settings().presets.length,0);
+  const boxes=[{x:0,y:0,w:.5,h:1,z:2},{x:.5,y:0,w:.5,h:1,z:1}];
+  view.capture("Свободно","free",[b,a],boxes);
+  const result=view.resolve("Свободно",[a,b]);
+  assert.equal(result.manual.get("b").z,2);
+  result.manual.get("b").z++;
+  assert.equal(view.resolve("Свободно",[a,b]).manual.get("b").z,2);
+});
+
+test("Portable HTML has the same scripts in source order and a matching CSP hash",()=>{
+  const {readFileSync}=require("node:fs");
+  const {createHash}=require("node:crypto");
+  const read=file=>readFileSync(__dirname+"/"+file,"utf8").replace(/\r\n/g,"\n");
+  const scripts=[...read("src/index.html").matchAll(/<script defer src="([^"]+)"><\/script>/g)];
+  const expected=scripts.map(([,src])=>read("src/"+src)).join("\n");
+  const page=read("dist/index.html");
+  const embedded=page.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(embedded && embedded===expected,"Run node build.cjs to refresh dist/index.html");
+  const hash=createHash("sha256").update(embedded).digest("base64");
+  assert.ok(page.includes("script-src 'sha256-"+hash+"'"));
+  assert.doesNotMatch(page,/<script[^>]+src=/);
 });

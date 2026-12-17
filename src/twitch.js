@@ -135,7 +135,6 @@ const TwitchLive = (() => {
       url.search=new URLSearchParams({channel:c.name,parent:location.hostname,muted:"true",autoplay:"true"});
       frame.title="Twitch — "+c.name;
       frame.allow="autoplay; fullscreen; picture-in-picture; encrypted-media";
-      frame.allowFullscreen=true;
       frame.src=url.href;
       container.replaceChildren(frame);
       notice("Для "+c.name+" используйте настройки звука в самом плеере Twitch");

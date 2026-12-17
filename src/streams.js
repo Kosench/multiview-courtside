@@ -115,6 +115,25 @@ const Streams = (() => {
       ...rest.rects.map(r=>({...r,x:r.x+W-side}))]};
   }
 
+  // Keep the other players mounted below the featured row, even in zoom.
+  function featured(channels,W,H,zoom) {
+    const n=channels.length, count=zoom ? 1 : 2;
+    const topTwitch=channels.slice(0,count).some(isTwitch);
+    const restTwitch=channels.slice(count).some(isTwitch);
+    const minW=topTwitch ? twitchWidth : 250;
+    if (!zoom && (n<=2 || W<2*minW+3*gap)) return grid(n,W,H,topTwitch||restTwitch);
+    const w=(W-gap)/count-gap;
+    const minH=topTwitch ? twitchHeight : 175;
+    const room=H-3*gap-(restTwitch ? twitchHeight : 175);
+    const h=Math.max(minH,zoom ? H-2*gap : Math.min(Math.round(w*9/16)+bar,room,Math.round(H*.56)));
+    const rest=grid(n-count,W,zoom ? H : Math.min(Math.round(h*.8),Math.max(0,H-h-gap)),restTwitch);
+    const offset=h+gap;
+    const height=rest.rects.length ? offset+rest.height : offset+gap;
+    const y=zoom ? 0 : Math.max(0,Math.floor((H-height)/2));
+    const rects=Array.from({length:count},(_,i)=>box(gap+i*(w+gap),gap+y,w,h));
+    return {height:Math.max(H,height),rects:rects.concat(rest.rects.map(r=>({...r,y:r.y+offset+y})))};
+  }
+
   function constrain(r,W,H,twitch=false) {
     const w=clamp(r.w,Math.min(W,twitch?twitchWidth:220),W);
     const h=clamp(r.h,Math.min(H,twitch?twitchHeight+grip:158),H);
@@ -131,6 +150,7 @@ const Streams = (() => {
   function arrange(channels,mode,width,height,manual) {
     const twitch=channels.some(isTwitch), n=channels.length;
     const W=twitch ? Math.max(twitchWidth+2*gap,width) : width;
+    if (n && (mode==="pair" || mode==="zoom")) return {...featured(channels,W,height,mode==="zoom"),width:W};
     const plan=mode==="focus" && n
       ? focus(n,W,height,isTwitch(channels[0]),channels.slice(1).some(isTwitch))
       : grid(n,W,height,twitch,mode==="free");

@@ -13,10 +13,16 @@ if (!openedAsFile && location.port==="17384") {
 }
 const STORAGE = "multiview.layout.v1";
 const tiles = new Map();
-const modes = ["grid","focus","free"];
+const {modes}=View;
+const view=View.workspace();
 let channels = [], favorites = [], mode = "grid", manual = new Map();
 let hiddenPanel = false, drag = null, noteTimer, cinema = false;
+let zoomed=null,clickTimer;
 let layer = 1;
+const timers=createTimeouts({
+  getChannels:()=>channels,name:view.name,focus:focusChannel,remaining:View.remaining,control
+});
+const tools=createTools({view,colors:View.colors,getLayout,applyLayout,render,save,notice,control});
 
 function notice(message) {
   clearTimeout(noteTimer);
@@ -29,7 +35,7 @@ function storageWarning() {
 }
 function settings() {
   return {channels:channels.map(c=>c.url),favorites:favorites.map(c=>c.url),
-    mode,manual:[...manual],hiddenPanel};
+    mode,manual:[...manual],hiddenPanel,...view.settings()};
 }
 function save() {
   try {
@@ -48,17 +54,17 @@ function loadSettings(data) {
   };
   channels=combine(channels,data.channels);
   favorites=combine(favorites,data.favorites);
+  view.restore(data,channels,favorites,!empty);
   if (!empty) return;
   if (modes.includes(data.mode)) mode=data.mode;
   hiddenPanel=data.hiddenPanel===true && !!channels.length;
   for (const entry of Array.isArray(data.manual) ? data.manual : []) {
     if (!Array.isArray(entry)) continue;
-    const [id,r]=entry;
-    if (channels.some(c=>c.id===id) && r &&
-        [r.x,r.y,r.w,r.h].every(v=>Number.isFinite(v) && v>=0 && v<=1)) {
-      const z=Number.isSafeInteger(r.z) && r.z>=0 && r.z<1000000 ? r.z : 1;
-      manual.set(id,{x:r.x,y:r.y,w:r.w,h:r.h,z});
-      layer=Math.max(layer,z);
+    const [id,raw]=entry;
+    const r=View.rect(raw);
+    if (r && channels.some(c=>c.id===id)) {
+      manual.set(id,r);
+      layer=Math.max(layer,r.z);
     }
   }
 }
@@ -102,20 +108,30 @@ function favorite(c) {
 function row(c, saved) {
   const el=document.createElement("div");
   const active=tiles.has(c.id);
+  const name=view.name(c);
   el.className="row";
-  if (!saved && mode==="focus" && channels[0]===c) el.classList.add("selected");
+  if (!saved && featured(c)) el.classList.add("selected");
   const pick=document.createElement("button");
   pick.className="channel";
-  pick.title=(active ? "Выбрать главным — " : "Открыть — ")+c.name+" ("+c.platform+")";
-  pick.setAttribute("aria-label",c.name+" · "+c.platform);
+  pick.title=(active ? "Выбрать главным — " : "Открыть — ")+name+" ("+c.platform+")";
+  pick.setAttribute("aria-label",name+" · "+c.platform);
   const avatar=document.createElement("span");
   avatar.className="avatar";
   avatar.classList.add(c.platform.toLowerCase());
-  avatar.append(platformIcon(c));
+  if (saved) avatar.append(platformIcon(c));
+  else {
+    const slot=view.number(c);
+    avatar.textContent=slot;
+    avatar.style.setProperty("--tint",view.color(c));
+    if (slot<=9) {
+      pick.title+=" · Shift + "+slot;
+      pick.setAttribute("aria-keyshortcuts","Shift+"+slot);
+    }
+  }
   avatar.setAttribute("aria-hidden","true");
   const title=document.createElement("span");
   title.className="ell";
-  title.textContent=c.name;
+  title.textContent=name;
   pick.append(avatar,title);
   const select=()=>{
     if (active) focusChannel(c);
@@ -125,10 +141,11 @@ function row(c, saved) {
   pick.onclick=select;
   el.append(pick);
   if (saved) el.append(control(active?"check":"plus",pick.title,select));
+  else el.append(control("edit","Оформить — "+name,()=>tools.openEditor(c)));
   const starred=isFavorite(c);
-  el.append(control("star",(starred?"Убрать из избранного — ":"В избранное — ")+c.name,
+  el.append(control("star",(starred?"Убрать из избранного — ":"В избранное — ")+name,
     ()=>favorite(c),starred?"starred":""));
-  if (!saved) el.append(control("close","Закрыть — "+c.name,()=>closeChannel(c),"close"));
+  if (!saved) el.append(control("close","Закрыть — "+name,()=>closeChannel(c),"close"));
   return el;
 }
 function newTile(c) {
@@ -138,7 +155,7 @@ function newTile(c) {
   el.setAttribute("aria-label",c.name+" · "+c.platform);
   const handle=document.createElement("div");
   handle.className="tilebar";
-  handle.title="Перетащите за заголовок";
+  handle.title="Перетащите за заголовок или дважды нажмите, чтобы развернуть";
   const title=document.createElement("strong");
   title.className="ell";
   title.textContent=c.name;
@@ -155,21 +172,23 @@ function newTile(c) {
   if (!twitch) {
     frame.title="VK — "+c.name;
     frame.allow="autoplay; fullscreen; encrypted-media; picture-in-picture; screen-wake-lock";
-    frame.allowFullscreen=true;
     frame.setAttribute("scrolling","no");
     frame.src=c.src;
   }
   const focusBtn=control("focus","Сделать главным",()=>{
-    if (mode==="focus" && channels[0]===c) setMode("grid");
+    if (zoomed===c) toggleZoom(c);
+    else if (!zoomed && mode==="focus" && channels[0]===c) setMode("grid");
     else focusChannel(c);
   },"focusBtn");
   const refresh=()=>{
     if (twitch) TwitchLive.mount(c,el);
     else frame.src=c.src;
   };
-  handle.append(icon("drag"),platformIcon(c),title);
+  const badge=document.createElement("span");
+  badge.className="slot";
+  handle.append(badge,platformIcon(c),title);
   if (twitch) handle.append(TwitchLive.controls(c));
-  handle.append(focusBtn,
+  handle.append(control("timer","Тайм-аут",()=>timers.open(c),"timerBtn"),focusBtn,
     control("refresh","Перезагрузить плеер",refresh,"reload"),
     open,control("close","Закрыть "+c.name,()=>closeChannel(c),"close"));
   const grip=document.createElement("div");
@@ -181,6 +200,9 @@ function newTile(c) {
   tiles.set(c.id,el);
   if (twitch) TwitchLive.mount(c,el);
   handle.onpointerdown=e=>beginDrag(e,c,false);
+  handle.ondblclick=e=>{
+    if (!e.target.closest("button,a,.audio")) toggleZoom(c);
+  };
   grip.onpointerdown=e=>beginDrag(e,c,true);
 }
 function position(el,r) {
@@ -192,22 +214,71 @@ function position(el,r) {
 function layout() {
   const W=main.clientWidth, H=main.clientHeight;
   if (!W || !H) return;
-  const plan=Streams.arrange(channels,mode,W,H,manual);
+  const visible=zoomed ? [zoomed,...channels.filter(c=>c!==zoomed)] : channels;
+  const plan=Streams.arrange(visible,zoomed?"zoom":mode,W,H,manual);
   canvas.style.height=plan.height+"px";
   canvas.style.width=plan.width+"px";
-  channels.forEach((c,i)=>{
+  visible.forEach((c,i)=>{
     const el=tiles.get(c.id);
     const r=manual.get(c.id);
     position(el,plan.rects[i]);
-    el.style.zIndex=mode==="free" && r ? r.z || 1 : 0;
+    el.style.zIndex=!zoomed && mode==="free" && r ? r.z || 1 : 0;
   });
+}
+
+function getLayout() {
+  const rects=mode==="free" && !zoomed ? channels.map(c=>relativeTile(tiles.get(c.id))) : undefined;
+  return {channels,mode,rects,zoomed};
+}
+function applyLayout(next) {
+  channels=next.channels;
+  manual=next.manual;
+  for (const r of manual.values()) layer=Math.max(layer,r.z);
+  zoomed=null;
+  mode=next.mode;
+  main.scrollTo(0,0);
+  render();
+}
+function featured(c) {
+  if (zoomed) return zoomed===c;
+  return (mode==="focus" && channels[0]===c) ||
+    (mode==="pair" && (channels[0]===c || channels[1]===c));
+}
+function toggleZoom(c) {
+  clearTimeout(clickTimer);
+  zoomed=zoomed===c ? null : c;
+  main.scrollTo(0,0);
+  render();
+}
+
+function updateTile(c,el) {
+  const name=view.name(c);
+  const slot=view.number(c);
+  el.setAttribute("aria-label",name+" · "+c.platform);
+  el.style.setProperty("--tint",view.color(c));
+  el.classList.toggle("main",featured(c));
+  el.querySelector("strong").textContent=name;
+  const badge=el.querySelector(".slot");
+  badge.textContent=slot;
+  badge.title=slot<=9 ? "Shift + "+slot : "Окно "+slot;
+  const focusLabel=zoomed===c ? "Вернуться к раскладке" :
+    !zoomed && mode==="focus" && channels[0]===c ? "Вернуться к сетке" : "Сделать главным";
+  for (const [selector,label] of [[".focusBtn",focusLabel],[".timerBtn","Тайм-аут — "+name],[".close","Закрыть "+name]]) {
+    const button=el.querySelector(selector);
+    button.title=label;
+    button.setAttribute("aria-label",label);
+  }
 }
 
 // Keep every playing iframe mounted when rearranging, including when swapping tiles.
 function render() {
-  body.dataset.mode=mode;
-  body.classList.toggle("hasTwitch",channels.some(Streams.isTwitch));
-  $("playTwitch").hidden=!channels.some(Streams.isTwitch);
+  clearTimeout(clickTimer);
+  view.sync(channels,favorites);
+  timers.sync();
+  body.dataset.mode=zoomed?"zoom":mode;
+  const hasTwitch=channels.some(Streams.isTwitch);
+  body.classList.toggle("hasTwitch",hasTwitch);
+  $("playTwitch").hidden=!hasTwitch;
   for (const [id,el] of tiles) {
     if (!channels.some(c=>c.id===id)) {
       TwitchLive.remove(id);
@@ -216,16 +287,11 @@ function render() {
       manual.delete(id);
     }
   }
-  channels.forEach((c,i)=>{
+  channels.forEach(c=>{
     if (!tiles.has(c.id)) newTile(c);
-    const el=tiles.get(c.id);
-    const first=mode==="focus" && i===0;
-    el.classList.toggle("main",first);
-    const b=el.querySelector(".focusBtn");
-    b.title=first ? "Вернуться к сетке" : "Сделать главным";
-    b.setAttribute("aria-label",b.title);
+    updateTile(c,tiles.get(c.id));
   });
-  for (const b of $("modes").children) b.setAttribute("aria-pressed",b.dataset.mode===mode);
+  for (const b of $("modes").children) b.setAttribute("aria-pressed",!zoomed && b.dataset.mode===mode);
   $("active").replaceChildren(...channels.map(c=>row(c,false)));
   $("favorites").replaceChildren(...favorites.map(c=>row(c,true)));
   $("count").textContent=channels.length;
@@ -245,24 +311,26 @@ function panel(show) {
   save();
 }
 function setMode(next) {
-  if (next==="free" && mode==="free") {
+  if (!zoomed && next==="free" && mode==="free") {
     manual.clear();
     notice("Окна выровнены");
   } else if (next==="free") notice(channels.some(Streams.isTwitch)
     ? "Перетаскивайте за заголовок. Окна Twitch нельзя перекрывать"
     : "Перемещайте за заголовок, меняйте размер за правый нижний угол");
   else if (next==="focus" && channels.length<2) notice("Для фокуса добавьте ещё одну трансляцию");
+  else if (next==="pair" && channels.length<3) notice("Для двух главных окон добавьте три трансляции или больше");
+  zoomed=null;
   mode=next;
-  main.scrollTop=0;
+  main.scrollTo(0,0);
   render();
 }
 function focusChannel(c) {
-  const i=channels.findIndex(item=>item.id===c.id);
-  if (i<0) return;
-  [channels[0],channels[i]]=[channels[i],channels[0]];
+  if (!c || !tiles.has(c.id)) return;
+  view.promote(channels,c);
   setMode("focus");
 }
 function closeChannel(c) {
+  if (zoomed===c) zoomed=null;
   channels=channels.filter(item=>item.id!==c.id);
   if (!channels.length) {
     manual.clear();
@@ -317,8 +385,13 @@ function add(input,clearInput=true) {
 function currentRect(el) {
   return {x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight};
 }
+function relativeTile(el) {
+  const r=Streams.relative(currentRect(el),canvas.clientWidth,canvas.clientHeight);
+  return {...r,z:Number(el.style.zIndex)};
+}
 function beginDrag(e,c,resize) {
-  if (drag || e.button!==0 || e.target.closest("button,a,.audio")) return;
+  if (drag || zoomed || e.button!==0 || e.target.closest("button,a,.audio")) return;
+  clearTimeout(clickTimer);
   const el=tiles.get(c.id);
   e.preventDefault();
   e.currentTarget.setPointerCapture(e.pointerId);
@@ -363,10 +436,7 @@ function finishDrag(e) {
   if (e.type==="pointercancel") return layout();
   if (mode==="free" && d.active) {
     if (d.blocked) notice("Окно Twitch должно оставаться полностью открытым");
-    for (const [id,el] of tiles) {
-      const r=Streams.relative(currentRect(el),canvas.clientWidth,canvas.clientHeight);
-      manual.set(id,{...r,z:Number(el.style.zIndex)});
-    }
+    for (const [id,el] of tiles) manual.set(id,relativeTile(el));
     save();
   } else if (d.target && d.active) {
     const i=channels.indexOf(d.c), j=channels.findIndex(c=>tiles.get(c.id)===d.target);
@@ -374,7 +444,10 @@ function finishDrag(e) {
       [channels[i],channels[j]]=[channels[j],channels[i]];
       render();
     }
-  } else if (!d.active && mode==="focus" && channels[0]!==d.c) focusChannel(d.c);
+  } else if (!d.active && mode==="focus" && channels[0]!==d.c) {
+    // Let a double-click on a secondary tile finish before moving it.
+    clickTimer=setTimeout(()=>focusChannel(d.c),300);
+  }
 }
 document.addEventListener("pointermove",moveDrag);
 document.addEventListener("pointerup",finishDrag);
@@ -427,7 +500,7 @@ $("paste").onclick=async()=>{
   add(content,false);
 };
 document.addEventListener("paste",e=>{
-  if (e.target===$("links") || $("guide").open) return;
+  if (e.target===$("links") || document.querySelector("dialog[open]")) return;
   const input=e.clipboardData?.getData("text/plain") || "";
   if (Streams.split(input).some(s=>Streams.parse(s))) {
     e.preventDefault();add(input,false);
@@ -438,6 +511,7 @@ function linkDrag(e) {
 }
 window.addEventListener("dragover",e=>{
   e.preventDefault();
+  if (document.querySelector("dialog[open]")) return;
   if (linkDrag(e)) $("drop").hidden=false;
 });
 window.addEventListener("dragleave",e=>{
@@ -447,24 +521,36 @@ window.addEventListener("dragend",()=>$("drop").hidden=true);
 window.addEventListener("drop",e=>{
   e.preventDefault();
   $("drop").hidden=true;
-  if (linkDrag(e)) add(e.dataTransfer.getData("text/uri-list").replace(/^#.*$/gm,"")
+  if (!document.querySelector("dialog[open]") && linkDrag(e)) add(e.dataTransfer.getData("text/uri-list").replace(/^#.*$/gm,"")
     || e.dataTransfer.getData("text/plain"));
 });
 $("help").onclick=()=>$("guide").showModal();
 $("guide").querySelector("button").onclick=()=>$("guide").close();
 document.addEventListener("keydown",e=>{
-  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || $("guide").open) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || drag || document.querySelector("dialog[open]")) return;
   if (e.key==="Escape") {
-    if (cinema) toggleCinema();
+    if (zoomed) toggleZoom(zoomed);
+    else if (cinema) toggleCinema();
     else if (mobile.matches) panel(false);
     else $("links").blur();
     return;
   }
   if (e.target===$("links") || e.target.matches("input")) return;
+  if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) {
+    e.preventDefault();
+    focusChannel(channels.find(c=>view.number(c)===Number(e.code.at(-1))));
+    return;
+  }
+  if (e.code==="KeyQ") {
+    const previous=view.previous(channels);
+    if (previous) focusChannel(previous);
+    else notice("Сначала выберите другой матч");
+  }
   if (e.code==="KeyB") $("panel").click();
   if (e.code==="KeyF") toggleCinema();
   if (e.key==="?") $("guide").showModal();
-  if (["1","2","3"].includes(e.key)) setMode(modes[Number(e.key)-1]);
+  const next=modes[Number(e.key)-1];
+  if (next) setMode(next);
 });
 mobile.addEventListener("change",()=>panel(!mobile.matches && !hiddenPanel));
 $("exportSettings").onclick=()=>{
