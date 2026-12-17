@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://player.twitch.tv/js/embed/v1.js; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://live.vkvideo.ru https://vkvideo.ru https://vk.com https://player.twitch.tv; base-uri 'none'; form-action 'none'">
+  <title>MultiView — Twitch и VK Видео</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="streams.js"></script>
+  <script defer src="twitch.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-twitch" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4.5 1 1 5v15h5v3h3l3-3h4l7-7V1zm1.8 2v12h4v3l3-3h4l3.7-3.5V3zm5.1 3.2h2v5h-2zm5 0h2v5h-2z"/></symbol>
+    <symbol id="i-vk" viewBox="0 0 24 24"><rect x="1" y="2" width="22" height="20" rx="6" fill="currentColor" stroke="none"/><path d="M4.3 8c.4 4.9 3 8 7.7 8h.6v-3a5 5 0 0 1 3.8 3h2.9a7 7 0 0 0-4-4.5A7.6 7.6 0 0 0 18.8 8H16a5.2 5.2 0 0 1-3.4 3.2V8h-2.5v5.5C8.5 13 7.3 11 7 8Z" fill="white" stroke="none"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-focus" viewBox="0 0 24 24"><rect x="2.5" y="4" width="12" height="16" rx="1.8"/><rect x="17.5" y="4" width="4.5" height="6.5" rx="1"/><rect x="17.5" y="13.5" width="4.5" height="6.5" rx="1"/></symbol>
+    <symbol id="i-free" viewBox="0 0 24 24"><rect x="9" y="10" width="12" height="10" rx="2"/><path d="M6 14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5M3 15v5a1 1 0 0 0 1 1h5m6 0h5a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 0 1 5.5.5c0 2.1-2.8 2.3-2.8 4M12 17v.1"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="4.5" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 12h6m-6 4h4"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 3 6.1 6.7 1-4.9 4.7 1.2 6.6-6-3.1-6 3.1 1.2-6.6-4.9-4.7 6.7-1z"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 24 24"><path stroke-width="3.3" d="M9 5h0m6 0h0M9 12h0m6 0h0M9 19h0m6 0h0"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6m6-1a8.4 8.4 0 1 0-.9 6"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M11 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M14 3h7v7M21 3 10 14"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M9 21h6m-5-7.5v-5l4.5 2.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="i-size" viewBox="0 0 24 24"><path d="m5 19 14-14m-7 14 7-7m0 7h0"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M20 8.5V6l-3-3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M8 3v6h7V3M7 21v-7h4m2 3 3 3 5.5-6"/></symbol>
+  </svg>
+  <header id="bar">
+    <div class="brand">
+      <img src="logo.svg" alt="" width="34" height="34">
+      <h1>Multi<span>View</span></h1>
+      <button id="panel" class="icon" aria-controls="sidebar" aria-expanded="true" title="Скрыть панель (B)"><svg><use href="#i-panel"/></svg></button>
+    </div>
+    <div class="toolbar">
+      <div id="modes" role="group" aria-label="Расположение трансляций">
+        <button data-mode="grid" title="Сетка (1)" aria-label="Сетка"><svg><use href="#i-grid"/></svg><span>Сетка</span></button>
+        <button data-mode="focus" title="Фокус (2)" aria-label="Фокус"><svg><use href="#i-focus"/></svg><span>Фокус</span></button>
+        <button data-mode="free" title="Свободно (3)" aria-label="Свободно"><svg><use href="#i-free"/></svg><span>Свободно</span></button>
+      </div>
+      <button id="playTwitch" title="Запустить открытые плееры Twitch" aria-label="Запустить Twitch" hidden><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></svg><span>Запустить Twitch</span></button>
+      <button id="mobileAdd" class="icon" title="Добавить трансляцию" aria-label="Добавить трансляцию"><svg><use href="#i-plus"/></svg></button>
+      <button id="fullscreen" title="На весь экран (F)" aria-label="На весь экран"><svg><use href="#i-full"/></svg><span>На весь экран</span></button>
+    </div>
+  </header>
+  <div id="shade" hidden></div>
+  <aside id="sidebar" aria-label="Панель трансляций">
+    <form id="form">
+      <label for="links">Добавить трансляцию</label>
+      <div class="field">
+        <svg><use href="#i-link"/></svg>
+        <textarea id="links" spellcheck="false" aria-describedby="hint" rows="2" placeholder="По одной ссылке на строку" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+      <div id="hint"><svg class="vk"><use href="#i-vk"/></svg>VK Видео <svg class="twitch"><use href="#i-twitch"/></svg>Twitch</div>
+      <p id="fileHint" hidden>Для Twitch откройте MultiView через ярлык на рабочем столе. Перенос избранного доступен в справке.</p>
+      <div id="error" role="alert" hidden></div>
+      <button class="primary" type="submit"><svg><use href="#i-plus"/></svg>Добавить</button>
+    </form>
+    <div id="lists">
+      <section>
+        <h2><svg><use href="#i-tv"/></svg>Открытые <span id="count">0</span></h2>
+        <div id="active"></div>
+        <p id="noActive">Нет открытых трансляций</p>
+      </section>
+      <section>
+        <h2><svg><use href="#i-star"/></svg>Избранное</h2>
+        <div id="favorites"></div>
+        <p id="noStars" hidden>Нажмите звезду рядом с открытым каналом, чтобы сохранить его здесь.</p>
+      </section>
+    </div>
+    <footer>
+      <div id="save"><svg><use href="#i-save"/></svg><span>Сохранено в браузере</span></div>
+      <button id="help" class="icon" aria-label="Справка" title="Справка (?)"><svg><use href="#i-help"/></svg></button>
+    </footer>
+  </aside>
+  <main>
+    <div id="canvas" aria-label="Окна трансляций"></div>
+    <section id="welcome">
+      <img src="screens.svg" width="348" height="192" alt="">
+      <h2>Добавьте первую трансляцию</h2>
+      <p>Вставьте ссылки в боковую панель или<br> перетащите их сюда из браузера</p>
+      <button id="paste"><svg><use href="#i-copy"/></svg>Вставить из буфера</button>
+    </section>
+  </main>
+  <button id="leave" class="icon" title="Выйти из полноэкранного режима" aria-label="Выйти из полноэкранного режима" hidden><svg><use href="#i-exit"/></svg></button>
+  <div id="drop" hidden>Отпустите, чтобы добавить трансляции</div>
+  <div id="note" role="status" hidden></div>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div><h2 id="guideTitle">Как пользоваться MultiView</h2><button class="icon" aria-label="Закрыть" autofocus><svg><use href="#i-close"/></svg></button></div>
+    <p>Вставьте в панель ссылки на каналы twitch.tv и live.vkvideo.ru. Подойдут и ссылки vkvideo.ru/video… или код встраивания. Нажмите <kbd>Enter</kbd> для добавления, <kbd>Shift</kbd> + <kbd>Enter</kbd> для новой строки.</p>
+    <p>Эфиры запрашиваются без звука. В заголовке Twitch есть динамик и ползунок громкости. У VK звук регулируется в самом плеере. Если автозапуск заблокирован, нажмите «Запустить Twitch» или кнопку воспроизведения самого плеера.</p>
+    <p>Видео Twitch занимает минимум 400 × 300 пикселей. Окно нельзя перекрыть другим. Сверните панель или прокрутите область просмотра, если экранам тесно.</p>
+    <p><kbd>1</kbd> <b>Сетка.</b> Перетащите окно за заголовок на другое, чтобы поменять их местами.</p>
+    <p><kbd>2</kbd> <b>Фокус.</b> Выберите главный канал в списке открытых или нажмите значок фокуса в заголовке окна.</p>
+    <p><kbd>3</kbd> <b>Свободно.</b> Перемещайте окна за заголовок. Потяните за угол, чтобы изменить размер. Повторное нажатие «Свободно» выравнивает все окна.</p>
+    <p><kbd>B</kbd> Панель &nbsp; <kbd>F</kbd> Весь экран &nbsp; <kbd>?</kbd> Справка</p>
+    <p>Клавиши работают, когда фокус находится за пределами плеера и поля ввода. Каналы, избранное и раскладка сохраняются в этом браузере.</p>
+    <p><b>Перенос настроек.</b> В старой вкладке из файла сохраните настройки, затем загрузите их в версии с ярлыка. Каналы и избранное объединятся. Раскладка перенесётся, если нет открытых окон.</p>
+    <div class="transfer">
+      <button id="exportSettings">Сохранить в файл</button>
+      <button id="importSettings">Загрузить из файла</button>
+      <input id="settingsFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="importStatus" role="status"></p>
+  </dialog>
+</body>
+</html>

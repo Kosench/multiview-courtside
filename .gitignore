@@ -1,0 +1,20 @@
+# Local analysis and dependencies
+/graphify-out/
+node_modules/
+
+# Keep the standalone page used by server.cjs and the desktop shortcut.
+/dist/*
+!/dist/index.html
+
+# Local settings and credentials
+/MultiView.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Temporary files
+*.log
+Thumbs.db
+.DS_Store
