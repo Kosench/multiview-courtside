@@ -95,49 +95,106 @@ const NBAReport=(()=>{
     return card;
   }
 
-  const columns={PTS:"Очки",REB:"Подборы",AST:"Передачи",PF:"Фолы",MIN:"Минуты",STL:"Перехваты",
-    BLK:"Блоки",FG:"Броски с игры","3PT":"Трёхочковые",FT:"Штрафные",TO:"Потери",
-    OREB:"Подборы в нападении",DREB:"Подборы в защите","+/-":"Плюс-минус"};
-  function boxscore(team,pins,toggle) {
+  const franchises={
+    ATL:"Хокс",BOS:"Селтикс",BKN:"Нетс",CHA:"Хорнетс",CHI:"Буллз",CLE:"Кавальерс",
+    DAL:"Маверикс",DEN:"Наггетс",DET:"Пистонс",GS:"Уорриорз",GSW:"Уорриорз",HOU:"Рокетс",
+    IND:"Пэйсерс",LAC:"Клипперс",LAL:"Лейкерс",MEM:"Гриззлис",MIA:"Хит",MIL:"Бакс",
+    MIN:"Тимбервулвз",NO:"Пеликанс",NOP:"Пеликанс",NY:"Никс",NYK:"Никс",OKC:"Тандер",
+    ORL:"Мэджик",PHI:"Сиксерс",PHX:"Санз",POR:"Блэйзерс",SA:"Спёрс",SAS:"Спёрс",
+    SAC:"Кингз",TOR:"Рэпторс",UTAH:"Джаз",UTA:"Джаз",WSH:"Уизардс",WAS:"Уизардс"
+  };
+  const positions={G:"З",F:"Ф",C:"Ц",PG:"РЗ",SG:"АЗ",SF:"ЛФ",PF:"ТФ","F-C":"Ф-Ц","G-F":"З-Ф"};
+  const columns=[
+    ["MIN","МИН","Минуты"],["PTS","О","Очки"],["FG","БИ","Броски с игры"],
+    ["3PT","3ОЧК","Трёхочковые"],["FT","ШБ","Штрафные броски"],["REB","ПБ","Подборы"],
+    ["AST","ПРД","Передачи"],["STL","ПХ","Перехваты"],["BLK","БЛК","Блок-шоты"],
+    ["TO","ПТР","Потери"],["PF","ПФ","Персональные фолы"],["+/-","+/−","Плюс-минус"],
+    ["OREB","ПБН","Подборы в нападении"],["DREB","ПБЗ","Подборы в защите"]
+  ];
+  function sortableHeader([key,short,label],{sort,sortBy}) {
+    const th=element("th");
+    th.scope="col";
+    if (sort?.key===key) th.setAttribute("aria-sort",sort.descending ? "descending" : "ascending");
+    const button=element("button","",short);
+    button.dataset.key="sort-"+key;
+    const next=NBABox.nextSort(sort,key);
+    button.title=label+" · "+(!next ? "Вернуть порядок состава" : next.descending ? "По убыванию" : "По возрастанию");
+    button.setAttribute("aria-label",label);
+    button.onclick=()=>sortBy(key);
+    th.append(button);
+    return th;
+  }
+  function playerName(p,{pins,toggle}) {
+    const name=element("th");
+    name.scope="row";
+    const line=element("div","nbaIdentity");
+    const pos=positions[p.position] || p.position;
+    line.title=[p.jersey && "№ "+p.jersey,p.name,pos,p.starter && "Стартовая пятёрка"].filter(Boolean).join(" · ");
+    line.append(pinButton(p,pins,toggle));
+    if (p.jersey) line.append(element("small","",p.jersey));
+    line.append(element("span","ell",p.name));
+    if (pos) line.append(element("small","",pos));
+    name.append(line);
+    return name;
+  }
+  function boxscore(team,options) {
     const scroller=element("div","nbaScroll");
     const table=element("table","nbaBox");
     table.setAttribute("aria-label","Бокс-скор "+team.code);
     const head=table.createTHead().insertRow();
-    head.append(element("th","","Игрок"));
-    for (const [key,label] of Object.entries(columns)) {
-      const th=element("th","",key);
-      th.title=label;
-      th.setAttribute("aria-label",label);
-      head.append(th);
-    }
+    head.append(sortableHeader(["name","Игрок","Игрок"],options));
+    for (const column of columns) head.append(sortableHeader(column,options));
     const body=table.createTBody();
-    for (const p of team.players) {
+    let group;
+    for (const p of NBABox.ordered(team.players,options.sort)) {
+      const title=p.dnp ? "Не выходили на площадку" : options.sort ? "" : p.starter ? "Стартовая пятёрка" : "Запасные";
+      if (title && title!==group) {
+        const heading=body.insertRow().insertCell();
+        heading.className="nbaGroup";
+        heading.colSpan=columns.length+1;
+        heading.append(element("span","",title));
+        group=title;
+      }
       const row=body.insertRow();
-      const name=element("th");
-      name.scope="row";
-      const label=element("span","",p.name);
-      label.title=p.name;
-      name.append(pinButton(p,pins,toggle),label);
-      row.append(name);
+      row.append(playerName(p,options));
       if (p.dnp) {
         const dnp=row.insertCell();
-        dnp.colSpan=Object.keys(columns).length;
-        dnp.textContent="Не выходил на площадку";
+        dnp.colSpan=columns.length;
+        dnp.textContent="—";
         dnp.className="nbaDNP";
         continue;
       }
-      for (const key of Object.keys(columns)) {
+      for (const [key] of columns) {
         const cell=row.insertCell();
         cell.textContent=p.stats[key] ?? "–";
-        if (key==="PF" && Number(p.stats.PF)>=5) cell.className="warning";
+        if (key==="PF" && Number(p.stats.PF)>=5) cell.classList.add("warning");
+        if (options.changes?.get(p.id)?.has(key)) cell.classList.add("nbaChanged");
       }
     }
     scroller.append(table);
     return scroller;
   }
 
-  function render(root,game,{side,pins,toggle,switchTeam}) {
-    const previous=root.querySelector(".nbaScroll")?.scrollLeft || 0;
+  function gameFlow(game,players) {
+    const nodes=[];
+    const analysis=NBAStats.analyze(game.plays);
+    if (analysis.points.length>1) {
+      nodes.push(leadChart(game,analysis));
+      for (const r of analysis.runs.slice(-3).reverse()) {
+        const live=r.active && game.state==="in";
+        nodes.push(element("p","nbaEvent",(live?"Сейчас":"Рывок")+" · "+game.teams[r.side].code+
+          " "+r.points+"–0 · "+period(r.period)+" "+r.clock));
+      }
+    } else nodes.push(element("p","nbaHint","Ход матча пока недоступен."));
+    const foulTrouble=players.filter(p=>Number(p.stats.PF)>=5);
+    if (foulTrouble.length) nodes.push(element("p","nbaEvent warning","Фолы · "+
+      foulTrouble.map(p=>p.name+" ("+p.stats.PF+")").join(", ")));
+    return nodes;
+  }
+
+  function render(root,game,options) {
+    const {side,pins,toggle,switchTeam}=options;
+    const previous=root.querySelector(".nbaScroll");
     const focus=root.contains(document.activeElement) && document.activeElement.dataset.key;
     const panel=root.parentElement,top=panel.scrollTop;
     const nodes=[];
@@ -159,35 +216,30 @@ const NBAReport=(()=>{
       const player=players.find(p=>p.id===id);
       if (player) nodes.push(playerCard(player,pins,toggle));
     }
-    const analysis=NBAStats.analyze(game.plays);
-    if (analysis.points.length>1) {
-      nodes.push(leadChart(game,analysis));
-      for (const r of analysis.runs.slice(-3).reverse()) {
-        const live=r.active && game.state==="in";
-        nodes.push(element("p","nbaEvent",(live?"Сейчас":"Рывок")+" · "+game.teams[r.side].code+
-          " "+r.points+"–0 · "+period(r.period)+" "+r.clock));
-      }
-    } else nodes.push(element("p","nbaHint","Ход матча пока недоступен."));
-    const foulTrouble=players.filter(p=>Number(p.stats.PF)>=5);
-    if (foulTrouble.length) nodes.push(element("p","nbaEvent warning","Фолы · "+
-      foulTrouble.map(p=>p.name+" ("+p.stats.PF+")").join(", ")));
     const header=element("div","nbaTeam");
-    header.append(element("h3","","Бокс-скор"));
-    for (const [i,t] of game.teams.entries()) {
-      const button=element("button","",t.code);
+    const labels=game.teams.map(t=>franchises[t.code] || t.code);
+    labels.push("Ход матча");
+    for (const [i,label] of labels.entries()) {
+      const button=element("button","",label);
       button.setAttribute("aria-pressed",side===i);
       button.dataset.key="team-"+i;
       button.onclick=()=>switchTeam(i);
       header.append(button);
     }
     nodes.push(header);
-    if (game.teams[side].players.length) {
-      nodes.push(element("p","nbaHint","Звезда закрепляет игрока. Таблица прокручивается вправо."),
-        boxscore(game.teams[side],pins,toggle));
+    if (side===2) nodes.push(...gameFlow(game,players));
+    else if (game.teams[side].players.length) {
+      nodes.push(boxscore(game.teams[side],options),
+        element("p","nbaHint","Нажмите заголовок для сортировки или ☆, чтобы закрепить игрока."));
     } else nodes.push(element("p","nbaHint","У ESPN пока нет статистики игроков."));
+    const left=previous?.scrollLeft || 0,offset=previous?.scrollTop || 0;
     root.replaceChildren(...nodes);
     const scroll=root.querySelector(".nbaScroll");
-    if (scroll) scroll.scrollLeft=previous;
+    if (scroll) {
+      scroll.scrollLeft=left;
+      scroll.dataset.view=[side,options.sort?.key,options.sort?.descending].join("/");
+      if (previous?.dataset.view===scroll.dataset.view) scroll.scrollTop=offset;
+    }
     if (focus) [...root.querySelectorAll("button")].find(b=>b.dataset.key===focus)?.focus({preventScroll:true});
     panel.scrollTop=top;
   }

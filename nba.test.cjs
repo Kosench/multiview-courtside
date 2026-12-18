@@ -36,12 +36,34 @@ test("ESPN mapping follows team side and stat names, including a missing lineup"
   assert.throws(()=>summary(payload(),"401111111"));
 });
 
+test("ESPN lineup includes zero jerseys, positions and bench availability",()=>{
+  const data=payload("in");
+  const rows=data.boxscore.players[0].statistics[0].athletes;
+  rows[0].starter=true;
+  Object.assign(rows[0].athlete,{jersey:"00",position:{abbreviation:"G"}});
+  rows.push({athlete:{id:"2",displayName:"Bench",jersey:0},didNotPlay:true});
+  const [first,second]=summary(data,gameId).teams[0].players;
+  assert.deepEqual([first.jersey,first.position,first.starter],["00","G",true]);
+  assert.deepEqual([second.jersey,second.position,second.dnp],["0","",true]);
+});
+
+test("ESPN web service can serve the same game if the first address is unavailable",async()=>{
+  const calls=[];
+  const nba=createNBA(async url=>{
+    calls.push(url);
+    return calls.length===1 ? new Response(null,{status:403}) : Response.json(payload("in"));
+  });
+  assert.equal((await nba("/nba/games/"+gameId)).state,"in");
+  assert.deepEqual(calls.map(url=>new URL(url).hostname),["site.api.espn.com","site.web.api.espn.com"]);
+  assert.equal(new URL(calls[0]).search,new URL(calls[1]).search);
+});
+
 test("Server restricts remote paths, reuses parallel loads and does not cache failures",async()=>{
   let count=0;
   const nba=createNBA(async url=>{
     assert.equal(url,"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event="+gameId);
     count++;
-    return Response.json(payload(),{status:count===1 ? 500 : 200});
+    return Response.json(payload(),{status:count===1 ? 429 : 200});
   });
   const path="/nba/games/"+gameId;
   for (const bad of ["/nba/games/abc","/nba/games/123456789?url=x","/nba/days/20250231","/nba/https://example.com"]) {
@@ -61,6 +83,35 @@ test("Day list omits scores",async()=>{
   assert.equal(game.id,gameId);
   assert.deepEqual(game.teams,["IND","OKC"]);
   assert.equal(JSON.stringify(game).includes("103"),false);
+});
+
+test("Box score sorts numbers, clocks and shot pairs with missing stats and DNP last",()=>{
+  const {ordered,nextSort}=require("./src/boxscore.js");
+  const players=[
+    {id:1,stats:{PTS:"9",MIN:"10:12",FG:"3-8","+/-":"+2"}},
+    {id:2,starter:true,stats:{PTS:"21",MIN:"9:42",FG:"10-18","+/-":"-1"}},
+    {id:3,dnp:true,stats:{PTS:"0"}},
+    {id:4,stats:{PTS:"0",MIN:"10:06",FG:"3-9","+/-":"-11"}},
+    {id:5,stats:{PTS:"–"}}
+  ];
+  const ids=sort=>ordered(players,sort).map(p=>p.id);
+  const desc=nextSort(null,"PTS"),asc=nextSort(desc,"PTS");
+  assert.deepEqual(ids(desc),[2,1,4,5,3]);
+  assert.deepEqual(ids(asc),[4,1,2,5,3]);
+  assert.deepEqual(ids(nextSort(asc,"MIN")),[1,4,2,5,3]);
+  assert.deepEqual(ids(nextSort(null,"FG")),[2,4,1,5,3]);
+  assert.deepEqual(ids(nextSort(null,"+/-")),[1,2,4,5,3]);
+  assert.equal(nextSort(asc,"PTS"),null);
+  assert.deepEqual(ids(null),[2,1,4,5,3]);
+  assert.deepEqual(players.map(p=>p.id),[1,2,3,4,5]);
+});
+
+test("Only a new value for a known player and metric is highlighted",()=>{
+  const {changedStats}=require("./src/boxscore.js");
+  const old=[{id:"1",stats:{PTS:"2",REB:"2",PF:"0",AST:"0"}},{id:"2",stats:{PTS:"2"}}];
+  const fresh=[{id:"2",stats:{PTS:"2"}},{id:"1",stats:{PTS:"4",REB:"1",PF:"0",STL:"1"}}];
+  assert.equal(changedStats([],fresh).size,0);
+  assert.deepEqual(changedStats(old,fresh),new Map([["1",new Set(["PTS","REB"])]]));
 });
 
 test("Lead chart accounts for quarter boundaries, fractions and overtime",()=>{

@@ -1,7 +1,8 @@
 "use strict";
 
 // Only these two ESPN endpoints are used. Player URLs never leave the browser.
-const BASE="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/";
+const origins=["https://site.api.espn.com","https://site.web.api.espn.com"];
+const BASE="/apis/site/v2/sports/basketball/nba/";
 const GAME=/^\d{9}$/;
 const columns=["MIN","PTS","REB","AST","STL","BLK","PF","FG","3PT","FT","TO","OREB","DREB","+/-"];
 function teams(competition) {
@@ -28,7 +29,9 @@ function players(box,abbreviation) {
       const value=p.stats?.[names.indexOf(key)];
       if (value!=null && value!=="") stats[key]=String(value);
     }
-    return {id:String(p.athlete.id),name:p.athlete.displayName,starter:!!p.starter,dnp:!!p.didNotPlay,stats};
+    const {id,displayName,jersey,position}=p.athlete;
+    return {id:String(id),name:displayName,jersey:String(jersey ?? ""),position:position?.abbreviation || "",
+      starter:!!p.starter,dnp:!!p.didNotPlay,stats};
   });
 }
 function summary(data,id) {
@@ -59,10 +62,28 @@ function endpoint(path) {
 }
 function createNBA(request=fetch) {
   const cache=new Map(),pending=new Map();
+  let preferred=0;
+  async function fetchESPN(url) {
+    const first=preferred;
+    for (const index of [first,1-first]) {
+      let response;
+      try {
+        response=await request(origins[index]+url,{signal:AbortSignal.timeout(6000),redirect:"error"});
+        if (response.ok) {
+          const data=await response.json();
+          preferred=index;
+          return data;
+        }
+      } catch (error) {
+        if (index!==first) throw error;
+        continue;
+      }
+      if (response.status!==403 && response.status<500) break;
+    }
+    throw Error("ESPN unavailable");
+  }
   async function load(path,{url,parse}) {
-    const response=await request(url,{signal:AbortSignal.timeout(10000),redirect:"error"});
-    if (!response.ok) throw Error("ESPN unavailable");
-    const result=parse(await response.json());
+    const result=parse(await fetchESPN(url));
     const ttl=result.state==="post" ? 300000 : result.state==="in" ? 15000 : 45000;
     cache.delete(path);
     if (cache.size>=64) cache.delete(cache.keys().next().value);

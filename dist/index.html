@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pGFB8UYv0uvEOrwqE9FaZ4q8FCbMCdDSOVnq8Z3mnpk=' 'sha256-mTPaS2TtGkEkmUMa1lBIMJAPo1VftoF+skqfnb61Ig8=' https://player.twitch.tv/js/embed/v1.js; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://live.vkvideo.ru https://vkvideo.ru https://vk.com https://player.twitch.tv; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pGFB8UYv0uvEOrwqE9FaZ4q8FCbMCdDSOVnq8Z3mnpk=' 'sha256-MMdGCfyBMYFG3VXg9wifg949y1G1O4O2Gfzay8r5OTk=' https://player.twitch.tv/js/embed/v1.js; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://live.vkvideo.ru https://vkvideo.ru https://vk.com https://player.twitch.tv; base-uri 'none'; form-action 'none'">
   <title>MultiView — Twitch и VK Видео</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibCIgeDI9Ii44IiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2IzOWFmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzczNDZmOSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPgo8cmVjdCB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHJ4PSIxMCIgZmlsbD0idXJsKCNsKSIvPgo8cGF0aCBmaWxsPSJ3aGl0ZSIgZD0iTTYgOS4zQTIuMyAyLjMgMCAwIDEgOC4zIDdoMTAuNEEyLjMgMi4zIDAgMCAxIDIxIDkuM3YxNy40YTIuMyAyLjMgMCAwIDEtMi4zIDIuM0g4LjNBMi4zIDIuMyAwIDAgMSA2IDI2LjdaIi8+CjxwYXRoIGQ9Ik0xMSAxNC41cTAtMS42IDEuNC0uOGw1LjIgMy40cTEuNC45IDAgMS44bC01LjIgMy40cS0xLjQuOC0xLjQtLjhaIiBmaWxsPSIjODg1ZGZmIi8+CjxnIGZpbGw9IndoaXRlIj48cmVjdCB4PSIyMy41IiB5PSI3IiB3aWR0aD0iNi41IiBoZWlnaHQ9IjkuNyIgcng9IjIiLz48cmVjdCB4PSIyMy41IiB5PSIxOS4zIiB3aWR0aD0iNi41IiBoZWlnaHQ9IjkuNyIgcng9IjIiIG9wYWNpdHk9Ii44Ii8+PC9nPgo8L3N2Zz4K">
   <script>"use strict";
@@ -498,6 +498,7 @@ body.hasTwitch.cinema:has(#reminders:not([hidden])) #note{top:0}
   .audio input{width:45px}
 }
 .nbaOpen{--stats-width:clamp(395px,31vw,495px)}
+.nbaOpen:has(#nbaActions:not([hidden]) #nbaWidth[aria-pressed=true]){--stats-width:min(850px,100vw)}
 .nbaOpen #sidebar,.nbaOpen #shade{display:none}
 body.nbaOpen main,body.nbaOpen #reminders{left:var(--stats-width)}
 #nbaPanel{
@@ -508,7 +509,7 @@ body.nbaOpen main,body.nbaOpen #reminders{left:var(--stats-width)}
 }
 body.cinema #nbaPanel{top:0}
 .nbaTop,.nbaDateRow,#nbaActions,.nbaScore,.nbaLegend,.nbaPlayerHead,.nbaTeam,#nbaGames button{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.nbaTop{position:sticky;top:0;z-index:2;background:var(--surface);padding:12px 0 6px}
+.nbaTop{position:sticky;top:0;z-index:4;background:var(--surface);padding:12px 0 6px}
 .nbaTop svg,#nbaPanel .nbaProgress{color:var(--accent-ink)}
 #nbaSource{color:var(--secondary);font-size:.85rem;border-bottom:1px solid var(--line);padding-bottom:14px}
 #nbaPicker label{font-size:.92rem;margin:18px 0 10px}
@@ -522,6 +523,7 @@ body.cinema #nbaPanel{top:0}
 #nbaPanel button:hover{background:var(--hover-strong);color:var(--strong)}
 #nbaActions{margin:13px 0 8px;justify-content:flex-start}
 #nbaActions button,#nbaRetry{font-size:.81rem}
+#nbaWidth{margin-left:auto}
 #nbaActions #nbaDetach{border-color:transparent;background:none;color:var(--muted)}
 #nbaActions #nbaDetach:hover{color:var(--error)}
 #nbaStatus,.nbaHint,.nbaReadout{color:var(--secondary);font-size:.8rem;line-height:1.52;margin-top:8px}
@@ -546,18 +548,44 @@ body.cinema #nbaPanel{top:0}
 .nbaEvent{margin:6px 0;background:var(--event);color:var(--copy);font-size:.81rem;padding:8px 10px;line-height:1.45;border-radius:7px}
 #nbaPanel .warning{color:var(--warning)}
 .nbaEvent.warning{background:var(--warning-surface)}
-.nbaTeam{margin:19px 0 6px}
-.nbaTeam h3{margin:0 auto 0 0;font-size:1rem}
-.nbaScroll{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--scroll) transparent;margin:8px -6px 0}
-.nbaBox{border-spacing:0;font-size:.79rem;text-align:right;width:max-content;min-width:100%}
-.nbaBox th,.nbaBox td{height:36px;border-bottom:1px solid var(--line);padding:3px 7px;min-width:34px}
-.nbaBox th:first-child{position:sticky;left:0;background:var(--table-key);text-align:left;width:150px;max-width:150px;border-right:1px solid var(--line);padding:3px 5px}
-.nbaBox thead th{color:var(--secondary);font-size:.73rem}
-.nbaBox thead th:first-child{padding-left:12px}
-.nbaBox tbody th span{display:inline-block;width:110px;vertical-align:middle;line-height:1.25;overflow-wrap:anywhere}
-.nbaBox tbody tr:hover :is(th,td){background:var(--hover)}
-.nbaBox td:nth-child(2){font-weight:700;color:var(--strong)}
-.nbaBox .nbaDNP{text-align:left;color:var(--secondary);font-weight:400}
+.nbaTeam{margin:8px 0 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.nbaTeam button{padding:0 3px;font-size:.81rem;min-height:37px}
+.nbaScroll{
+  overflow:auto;max-height:max(230px,calc(100dvh - 420px));scroll-padding:44px 0 0 166px;
+  scrollbar-width:thin;scrollbar-color:var(--scroll) transparent;margin:0 -6px;isolation:isolate
+}
+.nbaBox{border-spacing:0;font-size:.82rem;text-align:center;width:max-content;min-width:100%}
+.nbaBox th,.nbaBox td{height:38px;border-bottom:1px solid var(--line);padding:2px 6px;min-width:34px}
+.nbaBox th:first-child{position:sticky;left:0;z-index:1;background:var(--table-key);text-align:left;border-right:1px solid var(--line);padding:2px 6px 2px 1px}
+.nbaBox thead th{position:sticky;top:0;background:var(--table-key);color:var(--secondary);z-index:2;padding:0}
+.nbaBox thead th:first-child{z-index:3}
+.nbaBox thead button{width:100%;height:34px;padding:0 6px;border-radius:4px;font-size:.73rem;gap:2px}
+.nbaBox thead th:first-child button{justify-content:flex-start;padding-left:12px}
+.nbaBox button:focus-visible{outline-offset:-2px}
+.nbaBox th[aria-sort] button{background:var(--purple-soft);color:var(--accent-ink)}
+.nbaBox th[aria-sort=descending] button::after{content:"↓"}
+.nbaBox th[aria-sort=ascending] button::after{content:"↑"}
+.nbaBox .nbaGroup{height:27px;padding-left:10px;text-align:left;background:var(--control);font-size:.73rem;font-weight:600;color:var(--secondary)}
+.nbaGroup span{position:sticky;left:10px}
+.nbaIdentity{display:flex;align-items:center;width:157px;gap:5px;font-weight:550}
+.nbaIdentity .nbaPin{flex:none}
+.nbaIdentity .ell{white-space:normal;overflow-wrap:anywhere;line-height:1.24}
+.nbaIdentity small{font-weight:500;color:var(--secondary)}
+.nbaIdentity small:last-child{margin-left:auto}
+.nbaBox tbody tr:hover :is(th,td:not(.nbaGroup)){background:var(--hover)}
+.nbaBox td:nth-child(3){font-weight:700;color:var(--strong)}
+.nbaBox .nbaDNP{text-align:left;color:var(--secondary)}
+.nbaChanged{animation:nbaUpdate 3s ease-out}
+@keyframes nbaUpdate{
+  0%,45%{background-color:var(--purple-strong);color:var(--accent-copy);box-shadow:inset 0 -2px var(--accent)}
+}
+@media(prefers-reduced-motion:reduce){
+  .nbaChanged{animation-timing-function:steps(1,end)}
+}
+@media(min-width:740px){
+  body:has(#nbaWidth[aria-pressed=true]) .nbaIdentity{width:210px}
+  body:has(#nbaWidth[aria-pressed=true]) .nbaScroll{scroll-padding-left:218px}
+}
 .nbaPin{width:27px;height:29px;font-size:1.12rem;vertical-align:middle;padding:0;color:var(--muted)}
 .nbaPin[aria-pressed=true]{color:var(--star)}
 .nbaPlayer{padding:6px 12px 10px;margin-bottom:8px}
@@ -569,6 +597,13 @@ body.cinema #nbaPanel{top:0}
 #nbaFooter{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
 #nbaFooter label{display:flex;align-items:center;gap:6px;margin:0;font-size:.87rem}
 #nbaAlerts{accent-color:var(--accent);width:16px;height:16px}
+@media(max-width:1270px){
+  body.nbaOpen:has(#nbaActions:not([hidden]) #nbaWidth[aria-pressed=true]) :is(main,#reminders){left:0}
+}
+@media(max-width:440px){
+  #nbaWidth{display:none}
+  .nbaIdentity{font-size:.77rem}
+}
 @media(max-width:840px){
   .nbaOpen{--stats-width:min(420px,100vw)}
   body.nbaOpen main,body.nbaOpen #reminders{left:0}
@@ -577,8 +612,8 @@ body.cinema #nbaPanel{top:0}
 @media(max-width:365px){
   .nbaDateRow{gap:4px}
   .nbaNumbers{grid-template-columns:repeat(3,1fr);row-gap:6px}
-  .nbaBox th:first-child{width:130px;max-width:130px}
-  .nbaBox tbody th span{width:90px}
+  .nbaTeam button{font-size:.72rem}
+  .nbaIdentity{width:134px;gap:3px}
 }
 </style>
 </head>
@@ -687,6 +722,7 @@ body.cinema #nbaPanel{top:0}
     <div id="nbaActions" hidden>
       <button id="nbaChange">Сменить матч</button>
       <button id="nbaDetach">Отвязать</button>
+      <button id="nbaWidth" aria-pressed="false">Развернуть</button>
     </div>
     <div id="nbaStatus" role="status"></div>
     <button id="nbaRetry" hidden>Повторить запрос</button>
@@ -1506,6 +1542,54 @@ if (typeof module!=="undefined") module.exports=NBAStats;
 
 "use strict";
 
+const NBABox=(()=>{
+  function nextSort(sort,key) {
+    const firstDescending=key!=="name";
+    if (sort?.key!==key) return {key,descending:firstDescending};
+    if (sort.descending!==firstDescending) return null;
+    return {key,descending:!sort.descending};
+  }
+
+  function metric(player,key) {
+    const raw=player.stats[key]?.trim();
+    if (!raw) return null;
+    if (key==="MIN" && /^\d+:\d\d$/.test(raw)) {
+      const [m,s]=raw.split(":").map(Number);
+      return [m+s/60,0];
+    }
+    if (/^\d+[-–]\d+$/.test(raw)) return raw.split(/[-–]/).map(Number);
+    const value=Number(raw.replace("−","-"));
+    return Number.isFinite(value) ? [value,0] : null;
+  }
+  function ordered(players,sort) {
+    return [...players].sort((a,b)=>{
+      if (!!a.dnp!==!!b.dnp) return a.dnp ? 1 : -1;
+      if (!sort) return Number(!!b.starter)-Number(!!a.starter);
+      const sign=sort.descending ? -1 : 1;
+      if (sort.key==="name") return sign*a.name.localeCompare(b.name);
+      const x=metric(a,sort.key),y=metric(b,sort.key);
+      if (!x || !y) return Number(!x)-Number(!y);
+      return sign*(x[0]-y[0] || x[1]-y[1]);
+    });
+  }
+
+  function changedStats(previous,players) {
+    const old=new Map(previous.map(p=>[p.id,p.stats]));
+    const changes=new Map();
+    for (const {id,stats} of players) {
+      const before=old.get(id);
+      if (!before) continue;
+      const keys=Object.keys(stats).filter(key=>before[key]!=null && before[key]!==stats[key]);
+      if (keys.length) changes.set(id,new Set(keys));
+    }
+    return changes;
+  }
+  return {ordered,nextSort,changedStats};
+})();
+if (typeof module!=="undefined") module.exports=NBABox;
+
+"use strict";
+
 const NBAReport=(()=>{
   function element(tag,cls="",text="") {
     const node=document.createElement(tag);
@@ -1601,49 +1685,106 @@ const NBAReport=(()=>{
     return card;
   }
 
-  const columns={PTS:"Очки",REB:"Подборы",AST:"Передачи",PF:"Фолы",MIN:"Минуты",STL:"Перехваты",
-    BLK:"Блоки",FG:"Броски с игры","3PT":"Трёхочковые",FT:"Штрафные",TO:"Потери",
-    OREB:"Подборы в нападении",DREB:"Подборы в защите","+/-":"Плюс-минус"};
-  function boxscore(team,pins,toggle) {
+  const franchises={
+    ATL:"Хокс",BOS:"Селтикс",BKN:"Нетс",CHA:"Хорнетс",CHI:"Буллз",CLE:"Кавальерс",
+    DAL:"Маверикс",DEN:"Наггетс",DET:"Пистонс",GS:"Уорриорз",GSW:"Уорриорз",HOU:"Рокетс",
+    IND:"Пэйсерс",LAC:"Клипперс",LAL:"Лейкерс",MEM:"Гриззлис",MIA:"Хит",MIL:"Бакс",
+    MIN:"Тимбервулвз",NO:"Пеликанс",NOP:"Пеликанс",NY:"Никс",NYK:"Никс",OKC:"Тандер",
+    ORL:"Мэджик",PHI:"Сиксерс",PHX:"Санз",POR:"Блэйзерс",SA:"Спёрс",SAS:"Спёрс",
+    SAC:"Кингз",TOR:"Рэпторс",UTAH:"Джаз",UTA:"Джаз",WSH:"Уизардс",WAS:"Уизардс"
+  };
+  const positions={G:"З",F:"Ф",C:"Ц",PG:"РЗ",SG:"АЗ",SF:"ЛФ",PF:"ТФ","F-C":"Ф-Ц","G-F":"З-Ф"};
+  const columns=[
+    ["MIN","МИН","Минуты"],["PTS","О","Очки"],["FG","БИ","Броски с игры"],
+    ["3PT","3ОЧК","Трёхочковые"],["FT","ШБ","Штрафные броски"],["REB","ПБ","Подборы"],
+    ["AST","ПРД","Передачи"],["STL","ПХ","Перехваты"],["BLK","БЛК","Блок-шоты"],
+    ["TO","ПТР","Потери"],["PF","ПФ","Персональные фолы"],["+/-","+/−","Плюс-минус"],
+    ["OREB","ПБН","Подборы в нападении"],["DREB","ПБЗ","Подборы в защите"]
+  ];
+  function sortableHeader([key,short,label],{sort,sortBy}) {
+    const th=element("th");
+    th.scope="col";
+    if (sort?.key===key) th.setAttribute("aria-sort",sort.descending ? "descending" : "ascending");
+    const button=element("button","",short);
+    button.dataset.key="sort-"+key;
+    const next=NBABox.nextSort(sort,key);
+    button.title=label+" · "+(!next ? "Вернуть порядок состава" : next.descending ? "По убыванию" : "По возрастанию");
+    button.setAttribute("aria-label",label);
+    button.onclick=()=>sortBy(key);
+    th.append(button);
+    return th;
+  }
+  function playerName(p,{pins,toggle}) {
+    const name=element("th");
+    name.scope="row";
+    const line=element("div","nbaIdentity");
+    const pos=positions[p.position] || p.position;
+    line.title=[p.jersey && "№ "+p.jersey,p.name,pos,p.starter && "Стартовая пятёрка"].filter(Boolean).join(" · ");
+    line.append(pinButton(p,pins,toggle));
+    if (p.jersey) line.append(element("small","",p.jersey));
+    line.append(element("span","ell",p.name));
+    if (pos) line.append(element("small","",pos));
+    name.append(line);
+    return name;
+  }
+  function boxscore(team,options) {
     const scroller=element("div","nbaScroll");
     const table=element("table","nbaBox");
     table.setAttribute("aria-label","Бокс-скор "+team.code);
     const head=table.createTHead().insertRow();
-    head.append(element("th","","Игрок"));
-    for (const [key,label] of Object.entries(columns)) {
-      const th=element("th","",key);
-      th.title=label;
-      th.setAttribute("aria-label",label);
-      head.append(th);
-    }
+    head.append(sortableHeader(["name","Игрок","Игрок"],options));
+    for (const column of columns) head.append(sortableHeader(column,options));
     const body=table.createTBody();
-    for (const p of team.players) {
+    let group;
+    for (const p of NBABox.ordered(team.players,options.sort)) {
+      const title=p.dnp ? "Не выходили на площадку" : options.sort ? "" : p.starter ? "Стартовая пятёрка" : "Запасные";
+      if (title && title!==group) {
+        const heading=body.insertRow().insertCell();
+        heading.className="nbaGroup";
+        heading.colSpan=columns.length+1;
+        heading.append(element("span","",title));
+        group=title;
+      }
       const row=body.insertRow();
-      const name=element("th");
-      name.scope="row";
-      const label=element("span","",p.name);
-      label.title=p.name;
-      name.append(pinButton(p,pins,toggle),label);
-      row.append(name);
+      row.append(playerName(p,options));
       if (p.dnp) {
         const dnp=row.insertCell();
-        dnp.colSpan=Object.keys(columns).length;
-        dnp.textContent="Не выходил на площадку";
+        dnp.colSpan=columns.length;
+        dnp.textContent="—";
         dnp.className="nbaDNP";
         continue;
       }
-      for (const key of Object.keys(columns)) {
+      for (const [key] of columns) {
         const cell=row.insertCell();
         cell.textContent=p.stats[key] ?? "–";
-        if (key==="PF" && Number(p.stats.PF)>=5) cell.className="warning";
+        if (key==="PF" && Number(p.stats.PF)>=5) cell.classList.add("warning");
+        if (options.changes?.get(p.id)?.has(key)) cell.classList.add("nbaChanged");
       }
     }
     scroller.append(table);
     return scroller;
   }
 
-  function render(root,game,{side,pins,toggle,switchTeam}) {
-    const previous=root.querySelector(".nbaScroll")?.scrollLeft || 0;
+  function gameFlow(game,players) {
+    const nodes=[];
+    const analysis=NBAStats.analyze(game.plays);
+    if (analysis.points.length>1) {
+      nodes.push(leadChart(game,analysis));
+      for (const r of analysis.runs.slice(-3).reverse()) {
+        const live=r.active && game.state==="in";
+        nodes.push(element("p","nbaEvent",(live?"Сейчас":"Рывок")+" · "+game.teams[r.side].code+
+          " "+r.points+"–0 · "+period(r.period)+" "+r.clock));
+      }
+    } else nodes.push(element("p","nbaHint","Ход матча пока недоступен."));
+    const foulTrouble=players.filter(p=>Number(p.stats.PF)>=5);
+    if (foulTrouble.length) nodes.push(element("p","nbaEvent warning","Фолы · "+
+      foulTrouble.map(p=>p.name+" ("+p.stats.PF+")").join(", ")));
+    return nodes;
+  }
+
+  function render(root,game,options) {
+    const {side,pins,toggle,switchTeam}=options;
+    const previous=root.querySelector(".nbaScroll");
     const focus=root.contains(document.activeElement) && document.activeElement.dataset.key;
     const panel=root.parentElement,top=panel.scrollTop;
     const nodes=[];
@@ -1665,35 +1806,30 @@ const NBAReport=(()=>{
       const player=players.find(p=>p.id===id);
       if (player) nodes.push(playerCard(player,pins,toggle));
     }
-    const analysis=NBAStats.analyze(game.plays);
-    if (analysis.points.length>1) {
-      nodes.push(leadChart(game,analysis));
-      for (const r of analysis.runs.slice(-3).reverse()) {
-        const live=r.active && game.state==="in";
-        nodes.push(element("p","nbaEvent",(live?"Сейчас":"Рывок")+" · "+game.teams[r.side].code+
-          " "+r.points+"–0 · "+period(r.period)+" "+r.clock));
-      }
-    } else nodes.push(element("p","nbaHint","Ход матча пока недоступен."));
-    const foulTrouble=players.filter(p=>Number(p.stats.PF)>=5);
-    if (foulTrouble.length) nodes.push(element("p","nbaEvent warning","Фолы · "+
-      foulTrouble.map(p=>p.name+" ("+p.stats.PF+")").join(", ")));
     const header=element("div","nbaTeam");
-    header.append(element("h3","","Бокс-скор"));
-    for (const [i,t] of game.teams.entries()) {
-      const button=element("button","",t.code);
+    const labels=game.teams.map(t=>franchises[t.code] || t.code);
+    labels.push("Ход матча");
+    for (const [i,label] of labels.entries()) {
+      const button=element("button","",label);
       button.setAttribute("aria-pressed",side===i);
       button.dataset.key="team-"+i;
       button.onclick=()=>switchTeam(i);
       header.append(button);
     }
     nodes.push(header);
-    if (game.teams[side].players.length) {
-      nodes.push(element("p","nbaHint","Звезда закрепляет игрока. Таблица прокручивается вправо."),
-        boxscore(game.teams[side],pins,toggle));
+    if (side===2) nodes.push(...gameFlow(game,players));
+    else if (game.teams[side].players.length) {
+      nodes.push(boxscore(game.teams[side],options),
+        element("p","nbaHint","Нажмите заголовок для сортировки или ☆, чтобы закрепить игрока."));
     } else nodes.push(element("p","nbaHint","У ESPN пока нет статистики игроков."));
+    const left=previous?.scrollLeft || 0,offset=previous?.scrollTop || 0;
     root.replaceChildren(...nodes);
     const scroll=root.querySelector(".nbaScroll");
-    if (scroll) scroll.scrollLeft=previous;
+    if (scroll) {
+      scroll.scrollLeft=left;
+      scroll.dataset.view=[side,options.sort?.key,options.sort?.descending].join("/");
+      if (previous?.dataset.view===scroll.dataset.view) scroll.scrollTop=offset;
+    }
     if (focus) [...root.querySelectorAll("button")].find(b=>b.dataset.key===focus)?.focus({preventScroll:true});
     panel.scrollTop=top;
   }
@@ -1708,6 +1844,7 @@ function createNBAPanel({notice,name,number}) {
   const date=get("nbaDate"),games=get("nbaGames"),status=get("nbaStatus");
   const bindings=new Map();
   const storage="multiview.nba.v1";
+  const liveSeconds=20;
   let selected=null,tiles,restored=false,requestNumber=0,opener,pollTimer;
 
   function today() {
@@ -1752,11 +1889,12 @@ function createNBAPanel({notice,name,number}) {
     button.setAttribute("aria-expanded",key===selected);
     button.setAttribute("aria-controls","nbaPanel");
   }
-  function draw(record) {
+  function draw(record,changes) {
     if (bindings.get(selected)!==record || !picker.hidden) return;
     if (record.game) {
       NBAReport.render(report,record.game,{
-        side:record.side,pins:record.pins,
+        side:record.side,pins:record.pins,sort:record.sort,changes,
+        sortBy:key=>{record.sort=NBABox.nextSort(record.sort,key);draw(record);},
         switchTeam:side=>{record.side=side;draw(record);},
         toggle:id=>{
           record.pins=record.pins.includes(id) ? record.pins.filter(p=>p!==id) : [...record.pins,id];
@@ -1769,11 +1907,15 @@ function createNBAPanel({notice,name,number}) {
     if (record.failed) {
       message(updated ? "ESPN не отвечает. Последние данные за "+updated :
         "Не удалось получить статистику ESPN. Проверьте подключение и перезапустите MultiView через ярлык.",true);
-    } else message(updated ? "ESPN · обновлено в "+updated : "Загружаем статистику…");
+    } else {
+      const interval=record.game?.state==="in" ? " · каждые "+liveSeconds+" с" : "";
+      message(updated ? "ESPN · обновлено в "+updated+interval : "Загружаем статистику…");
+    }
   }
   async function refresh(key,record) {
     if (record.loading) return;
     record.loading=true;
+    let changes;
     try {
       const game=await load("games/"+record.id);
       if (bindings.get(key)!==record) return;
@@ -1781,10 +1923,14 @@ function createNBAPanel({notice,name,number}) {
         const events=NBAStats.changes(record.game,game,record.pins);
         if (events.length) notice(events.join("  •  "));
       }
+      if (record.game?.state==="in" && key===selected && picker.hidden) {
+        const players=data=>data.teams.flatMap(t=>t.players);
+        changes=NBABox.changedStats(players(record.game),players(game));
+      }
       record.game=game;
       record.updated=new Date();
       record.failed=false;
-      record.next=game.state==="post" ? Infinity : Date.now()+(game.state==="pre" ? 60000 : 20000);
+      record.next=game.state==="post" ? Infinity : Date.now()+(game.state==="pre" ? 60000 : liveSeconds*1000);
     } catch {
       record.failed=true;
       record.next=Date.now()+45000;
@@ -1792,7 +1938,7 @@ function createNBAPanel({notice,name,number}) {
       record.loading=false;
       if (bindings.get(key)===record) {
         mark(key);
-        draw(record);
+        draw(record,changes);
         schedule();
       }
     }
@@ -1814,6 +1960,7 @@ function createNBAPanel({notice,name,number}) {
     const record=bindings.get(selected);
     picker.hidden=true;
     get("nbaActions").hidden=false;
+    setWide(record.wide ?? !selected);
     get("nbaDetach").hidden=!selected;
     get("nbaFooter").hidden=!selected;
     get("nbaAlerts").checked=record.alerts;
@@ -1905,6 +2052,15 @@ function createNBAPanel({notice,name,number}) {
   }
 
   get("nbaClose").onclick=close;
+  function setWide(wide) {
+    get("nbaWidth").setAttribute("aria-pressed",wide);
+    get("nbaWidth").textContent=wide ? "Свернуть" : "Развернуть";
+  }
+  get("nbaWidth").onclick=()=>{
+    const record=bindings.get(selected);
+    record.wide=get("nbaWidth").getAttribute("aria-pressed")!=="true";
+    setWide(record.wide);
+  };
   get("browseNBA").onclick=()=>open(null);
   get("nbaChange").onclick=showDay;
   get("nbaBack").onclick=showGame;

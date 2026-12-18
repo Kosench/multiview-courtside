@@ -6,6 +6,7 @@ function createNBAPanel({notice,name,number}) {
   const date=get("nbaDate"),games=get("nbaGames"),status=get("nbaStatus");
   const bindings=new Map();
   const storage="multiview.nba.v1";
+  const liveSeconds=20;
   let selected=null,tiles,restored=false,requestNumber=0,opener,pollTimer;
 
   function today() {
@@ -50,11 +51,12 @@ function createNBAPanel({notice,name,number}) {
     button.setAttribute("aria-expanded",key===selected);
     button.setAttribute("aria-controls","nbaPanel");
   }
-  function draw(record) {
+  function draw(record,changes) {
     if (bindings.get(selected)!==record || !picker.hidden) return;
     if (record.game) {
       NBAReport.render(report,record.game,{
-        side:record.side,pins:record.pins,
+        side:record.side,pins:record.pins,sort:record.sort,changes,
+        sortBy:key=>{record.sort=NBABox.nextSort(record.sort,key);draw(record);},
         switchTeam:side=>{record.side=side;draw(record);},
         toggle:id=>{
           record.pins=record.pins.includes(id) ? record.pins.filter(p=>p!==id) : [...record.pins,id];
@@ -67,11 +69,15 @@ function createNBAPanel({notice,name,number}) {
     if (record.failed) {
       message(updated ? "ESPN не отвечает. Последние данные за "+updated :
         "Не удалось получить статистику ESPN. Проверьте подключение и перезапустите MultiView через ярлык.",true);
-    } else message(updated ? "ESPN · обновлено в "+updated : "Загружаем статистику…");
+    } else {
+      const interval=record.game?.state==="in" ? " · каждые "+liveSeconds+" с" : "";
+      message(updated ? "ESPN · обновлено в "+updated+interval : "Загружаем статистику…");
+    }
   }
   async function refresh(key,record) {
     if (record.loading) return;
     record.loading=true;
+    let changes;
     try {
       const game=await load("games/"+record.id);
       if (bindings.get(key)!==record) return;
@@ -79,10 +85,14 @@ function createNBAPanel({notice,name,number}) {
         const events=NBAStats.changes(record.game,game,record.pins);
         if (events.length) notice(events.join("  •  "));
       }
+      if (record.game?.state==="in" && key===selected && picker.hidden) {
+        const players=data=>data.teams.flatMap(t=>t.players);
+        changes=NBABox.changedStats(players(record.game),players(game));
+      }
       record.game=game;
       record.updated=new Date();
       record.failed=false;
-      record.next=game.state==="post" ? Infinity : Date.now()+(game.state==="pre" ? 60000 : 20000);
+      record.next=game.state==="post" ? Infinity : Date.now()+(game.state==="pre" ? 60000 : liveSeconds*1000);
     } catch {
       record.failed=true;
       record.next=Date.now()+45000;
@@ -90,7 +100,7 @@ function createNBAPanel({notice,name,number}) {
       record.loading=false;
       if (bindings.get(key)===record) {
         mark(key);
-        draw(record);
+        draw(record,changes);
         schedule();
       }
     }
@@ -112,6 +122,7 @@ function createNBAPanel({notice,name,number}) {
     const record=bindings.get(selected);
     picker.hidden=true;
     get("nbaActions").hidden=false;
+    setWide(record.wide ?? !selected);
     get("nbaDetach").hidden=!selected;
     get("nbaFooter").hidden=!selected;
     get("nbaAlerts").checked=record.alerts;
@@ -203,6 +214,15 @@ function createNBAPanel({notice,name,number}) {
   }
 
   get("nbaClose").onclick=close;
+  function setWide(wide) {
+    get("nbaWidth").setAttribute("aria-pressed",wide);
+    get("nbaWidth").textContent=wide ? "Свернуть" : "Развернуть";
+  }
+  get("nbaWidth").onclick=()=>{
+    const record=bindings.get(selected);
+    record.wide=get("nbaWidth").getAttribute("aria-pressed")!=="true";
+    setWide(record.wide);
+  };
   get("browseNBA").onclick=()=>open(null);
   get("nbaChange").onclick=showDay;
   get("nbaBack").onclick=showGame;
